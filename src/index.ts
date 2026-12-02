@@ -1,6 +1,6 @@
 import { Bot, InlineKeyboard } from "grammy";
 import { randomUUID } from "node:crypto";
-import { extractReceipt } from "./extract.js";
+import { readReceipt } from "./pipeline.js"; // CHANGED: was extractReceipt + checkReceipt
 import { saveReceipt } from "./db.js";
 import type { Receipt } from "./schema.js";
 
@@ -8,8 +8,8 @@ const token = process.env.TELEGRAM_BOT_TOKEN;
 if (!token) {
   throw new Error("Telegram token not found");
 }
-if(!process.env.ANTHROPIC_API_KEY){
-  throw new Error("Anthropic Key not found");
+if (!process.env.ANTHROPIC_API_KEY) {
+  throw new Error("ANTHROPIC_API_KEY not found");
 }
 
 const bot = new Bot(token);
@@ -28,11 +28,22 @@ bot.on("message:photo", async (ctx) => {
     if (!res.ok) throw new Error(`Telegram download failed: ${res.status}`);
     const base64 = Buffer.from(await res.arrayBuffer()).toString("base64");
 
-    const receipt = await extractReceipt(base64);
+  
+    const { receipt, problems, retries } = await readReceipt(base64);
 
     const lines = receipt.items.map(
       (i) => `${i.uncertain ? "? " : ""}${i.name}: ${dollars(i.lineTotalCents)}`,
     );
+
+    
+    const fixedNote =
+      retries > 0 && problems.length === 0
+        ? "\n\n🔁 The totals didn't add up at first, so I re-read the receipt."
+        : "";
+
+    const warning = problems.length
+      ? `\n\n⚠️ Please double-check:\n${problems.map((p) => `- ${p.message}`).join("\n")}`
+      : "";
 
     const id = randomUUID();
     pending.set(id, receipt);
@@ -42,7 +53,7 @@ bot.on("message:photo", async (ctx) => {
       .text("🗑 Discard", `discard:${id}`);
 
     await ctx.reply(
-      `${receipt.store} · ${receipt.date ?? "no date"}\n\n${lines.join("\n")}\n\nTotal: ${dollars(receipt.totalCents)}`,
+      `${receipt.store} · ${receipt.date ?? "no date"}\n\n${lines.join("\n")}\n\nTotal: ${dollars(receipt.totalCents)}${fixedNote}${warning}`, // CHANGED: ${fixedNote}
       { reply_markup: keyboard },
     );
   } catch (err) {
@@ -82,5 +93,6 @@ bot.catch((err) => {
 
 process.once("SIGINT", () => bot.stop());
 process.once("SIGTERM", () => bot.stop());
+
 console.log("Bot starting...");
 bot.start();
