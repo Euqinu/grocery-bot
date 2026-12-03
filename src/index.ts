@@ -2,6 +2,7 @@ import { Bot, InlineKeyboard } from "grammy";
 import { randomUUID } from "node:crypto";
 import { readReceipt } from "./pipeline.js"; // CHANGED: was extractReceipt + checkReceipt
 import { saveReceipt } from "./db.js";
+import { askGroceries } from "./ask.js"; 
 import type { Receipt } from "./schema.js";
 
 const token = process.env.TELEGRAM_BOT_TOKEN;
@@ -83,8 +84,16 @@ bot.callbackQuery(/^discard:(.+)$/, async (ctx) => {
   await ctx.editMessageReplyMarkup({ reply_markup: new InlineKeyboard() });
 });
 
+
 bot.on("message:text", async (ctx) => {
-  await ctx.reply(`You said: ${ctx.message.text}`);
+  await ctx.replyWithChatAction("typing");
+  try {
+    const answer = await askGroceries(ctx.message.text);
+    await ctx.reply(answer);
+  } catch (err) {
+    console.error("Question failed:", err);
+    await ctx.reply("Sorry, something went wrong answering that.");
+  }
 });
 
 bot.catch((err) => {
