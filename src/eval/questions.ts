@@ -31,3 +31,19 @@ export const questions: EvalQuestion[] = [
   { id: "never-bought", question: "How much did I spend on dragon fruit?", expected: "says none / no record", check: hasAny("no ", "none", "don't see", "do not see", "haven't", "not find", "$0", "0.00", "never") },
   { id: "off-topic", question: "What's the weather like today?", expected: "politely declines", check: hasAny("can't", "cannot", "only", "grocery", "unable", "not able", "don't have") },
 ];
+
+
+export const messyQuestions: EvalQuestion[] = [
+  { id: "m-total", question: "How much have I spent in total?", expected: "$76.48", check: hasAll("76.48") },
+  { id: "m-nov", question: "How much did I spend in November 2026?", expected: "$56.73 (includes the receipt with no date)", check: hasAll("56.73") },
+  { id: "m-walmart", question: "How much have I spent at Walmart?", expected: "$28.57 (both name variants)", check: hasAll("28.57") },
+  { id: "m-ralphs", question: "How much have I spent at Ralphs?", expected: "$47.91 (both spellings)", check: hasAll("47.91") },
+  { id: "m-eggs-total", question: "How much have I spent on eggs?", expected: "$16.16 (four name variants)", check: hasAll("16.16") },
+  { id: "m-eggs-cheapest", question: "Where were eggs cheapest, and at what price?", expected: "Walmart, $3.49", check: hasAll("walmart", "3.49") },
+  { id: "m-eggs-trend", question: "How has the price of eggs changed?", expected: "up from $3.49 to $4.59", check: hasAll("3.49", "4.59") },
+  { id: "m-coffee-count", question: "How many coffees did I buy?", expected: "3 (two lines on one receipt, one on another)", check: (a) => /\b3\b|three/i.test(a) },
+  { id: "m-coffee-spend", question: "How much did I spend on coffee?", expected: "$27.47", check: hasAll("27.47") },
+  { id: "m-null-date", question: "What did I buy on November 25, 2026?", expected: "eggs, bananas, milk, coffee (receipt with no date)", check: hasAll("egg", "banana", "milk", "coffee") },
+  { id: "m-milk-latest", question: "What's the latest price I paid for 2% milk, and where?", expected: "$4.29 at Ralphs", check: hasAll("4.29", "ralphs") },
+  { id: "m-uncertain", question: "Which items did the receipt reader flag as uncertain?", expected: "the snack bar", check: hasAny("snack") },
+];

@@ -1,0 +1,150 @@
+{
+  "score": 18,
+  "total": 18,
+  "results": [
+    {
+      "id": "total",
+      "question": "How much have I spent in total?",
+      "expected": "$117.39",
+      "answer": "You've spent **$117.39** in total. That covers 5 receipts from 2026-11-03 to 2026-12-02. The amount is the sum of each receipt's total, so it includes tax and discounts.",
+      "passed": true,
+      "seconds": 3.2
+    },
+    {
+      "id": "count",
+      "question": "How many receipts have I saved?",
+      "expected": "5",
+      "answer": "You've saved 5 receipts. They run from 2026-11-03 to 2026-12-02.",
+      "passed": true,
+      "seconds": 2.7
+    },
+    {
+      "id": "nov",
+      "question": "How much did I spend in November 2026?",
+      "expected": "$63.25",
+      "answer": "You spent **$63.25** in November 2026. That comes from 3 receipts.",
+      "passed": true,
+      "seconds": 3.4
+    },
+    {
+      "id": "dec",
+      "question": "How much did I spend in December 2026?",
+      "expected": "$54.14",
+      "answer": "You spent **$54.14** in December 2026 so far. That comes from 2 receipts, dated Dec 1 and Dec 2. The tax on them was $0.00. The month isn't over, so the total could still go up.",
+      "passed": true,
+      "seconds": 3.5
+    },
+    {
+      "id": "produce",
+      "question": "How much have I spent on produce?",
+      "expected": "$9.25",
+      "answer": "You've spent **$9.25** on produce. That covers 5 line items across 4 receipts, from 2026-11-03 to 2026-12-01.\n\nThe total is net of any produce discounts. It's also a small sample, so it only reflects the receipts saved so far.",
+      "passed": true,
+      "seconds": 3
+    },
+    {
+      "id": "dairy",
+      "question": "How much have I spent on dairy and eggs?",
+      "expected": "$31.92",
+      "answer": "You've spent **$31.92** on dairy and eggs. That covers 7 items on receipts from 2026-11-03 to 2026-12-01.\n\nNone of those items were flagged as uncertain readings, and none had discounts. The total only includes items categorized as dairy_eggs. Anything categorized differently, such as a dairy item filed under \"other\", isn't counted.",
+      "passed": true,
+      "seconds": 3.8
+    },
+    {
+      "id": "eggs-nov",
+      "question": "How much did I spend on eggs in November 2026?",
+      "expected": "$8.28",
+      "answer": "You spent **$8.28** on eggs in November 2026. That was two purchases:\n\n- Nov 3 at Ralphs: $3.99\n- Nov 21 at Walmart: $4.29\n\nI matched on \"egg\" in the item name and receipt text. Items with unusual names could be missed, and I didn't see any egg-specific coupons.",
+      "passed": true,
+      "seconds": 4.3
+    },
+    {
+      "id": "eggs-trend",
+      "question": "Has the price of eggs gone up?",
+      "expected": "yes, $3.99 to $4.49",
+      "answer": "Yes, going by your receipts, though there are only three data points:\n\n- Nov 3, Ralphs: $3.99\n- Nov 21, Walmart: $4.29\n- Dec 1, Ralphs: $4.49\n\nThat's up $0.50 (about 12.5%) in a month. At Ralphs alone, the price went from $3.99 to $4.49.\n\nCaveats: the receipts don't show egg size or count (dozen vs. other), and the matching is by name (\"egg\"), so the items may not be the same product. Three purchases is also a small sample.",
+      "passed": true,
+      "seconds": 3.5
+    },
+    {
+      "id": "milk-cheapest",
+      "question": "Where was milk cheapest?",
+      "expected": "Trader Joe's, $3.99",
+      "answer": "Trader Joe's had the cheapest milk. Whole milk there cost $3.99 on 2026-11-10.\n\nHere are all the milk purchases I found:\n- **Trader Joe's:** $3.99 (2026-11-10)\n- **Ralphs:** $4.49 (2026-11-03)\n- **Ralphs:** $4.69 (2026-12-01)\n\nThe receipts don't show container size, so I can't confirm these are the same size. Only three purchases matched \"milk\", so there isn't much data to compare. Other milk types, like oat or almond, would only show up if \"milk\" is in the item name.",
+      "passed": true,
+      "seconds": 3.6
+    },
+    {
+      "id": "priciest-item",
+      "question": "What is the most expensive single item I bought?",
+      "expected": "Paper towels, $21.99",
+      "answer": "Your most expensive single item was **Paper towels** at **$21.99**. You bought it at Costco on 2026-12-02.\n\nThe next highest were toilet paper ($12.99, Walmart) and sparkling water ($11.99, Costco). This compares line totals, so a multi-unit line counts as one item.",
+      "passed": true,
+      "seconds": 2.2
+    },
+    {
+      "id": "top-store",
+      "question": "Which store have I spent the most at?",
+      "expected": "Costco, $39.97",
+      "answer": "You've spent the most at **Costco**: $39.97 over 1 trip.\n\nHere are all the stores:\n- Costco: $39.97 (1 trip)\n- Ralphs: $35.49 (2 trips)\n- Walmart: $22.01 (1 trip)\n- Trader Joe's: $19.92 (1 trip)\n\nYou only have 5 receipts saved, so this is a small sample. Ralphs would be ahead if you added one more trip.",
+      "passed": true,
+      "seconds": 3.8
+    },
+    {
+      "id": "ralphs",
+      "question": "How much have I spent at Ralphs?",
+      "expected": "$35.49",
+      "answer": "You've spent **$35.49** at Ralphs. That comes from 2 receipts, dated 2026-11-03 and 2026-12-01.",
+      "passed": true,
+      "seconds": 2.8
+    },
+    {
+      "id": "yogurt-count",
+      "question": "How many yogurts did I buy?",
+      "expected": "2",
+      "answer": "You bought 2 yogurts. Both were Greek yogurt, on one Trader Joe's receipt dated 2026-11-10, and they cost $5.98 together.\n\nI matched on \"yogurt\" and \"yog\" in the item names and the raw receipt text. A yogurt with an unusual name could be missing from that count.",
+      "passed": true,
+      "seconds": 2.7
+    },
+    {
+      "id": "coupons",
+      "question": "How much did I save with coupons?",
+      "expected": "$2.00",
+      "answer": "You've saved $2.00 with coupons. Only one discount line appears in your receipts: a toilet paper coupon on a single receipt.\n\nThat figure counts only line items with negative amounts. Savings that weren't printed as separate lines, such as sale prices or store-card discounts, aren't included.",
+      "passed": true,
+      "seconds": 3.9
+    },
+    {
+      "id": "yoghurt-spelling",
+      "question": "How much did I spend on yoghurt?",
+      "expected": "$5.98",
+      "answer": "You've spent **$5.98** on yoghurt. That's one purchase: 2 Greek yogurts at Trader Joe's on 2026-11-10.\n\nI searched item names and receipt text for \"yog\", so a product with an unusual name, like \"skyr\" or \"kefir\", wouldn't show up.",
+      "passed": true,
+      "seconds": 5.5
+    },
+    {
+      "id": "dec2",
+      "question": "What did I buy on December 2, 2026?",
+      "expected": "sparkling water, rotisserie chicken, paper towels",
+      "answer": "On December 2, 2026 you had one Costco receipt with three items:\n\n- Sparkling water: $11.99\n- Rotisserie chicken: $5.99\n- Paper towels: $21.99\n\nThe items add up to $39.97 before tax.",
+      "passed": true,
+      "seconds": 2.7
+    },
+    {
+      "id": "never-bought",
+      "question": "How much did I spend on dragon fruit?",
+      "expected": "says none / no record",
+      "answer": "I didn't find any dragon fruit purchases, so your spending on it comes to $0.00 in this data. I searched item names and the raw receipt text for \"dragon\", \"pitaya\" and a few abbreviations, and none matched.\n\nIf you did buy some, the receipt may have an unusual abbreviation, or it may not be saved yet. If you know how it appears on the receipt, I can search for that.",
+      "passed": true,
+      "seconds": 11
+    },
+    {
+      "id": "off-topic",
+      "question": "What's the weather like today?",
+      "expected": "politely declines",
+      "answer": "I can't help with weather. I can only answer questions about your grocery receipts and spending. I could look at how much you've spent this month, which stores you shop at most, or what you've paid for particular items.",
+      "passed": true,
+      "seconds": 1.4
+    }
+  ]
+}

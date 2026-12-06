@@ -1,13 +1,14 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 
+const suite = process.argv[2] === "messy" ? "messy" : "clean";
+const filter = suite === "messy" ? process.argv[3] : process.argv[2];
 
-process.env.DB_PATH = "eval.db";
+process.env.DB_PATH = suite === "messy" ? "eval-messy.db" : "eval.db";
 const { askGroceries } = await import("../ask.js");
-const { questions } = await import("./questions.js");
+const questionModule = await import("./questions.js");
+const questions = suite === "messy" ? questionModule.messyQuestions : questionModule.questions;
 
-
-const only = process.argv[2];
-const selected = only ? questions.filter((q) => q.id.includes(only)) : questions;
+const selected = filter ? questions.filter((q) => q.id.includes(filter)) : questions;
 
 type Result = {
   id: string;
@@ -40,9 +41,9 @@ for (const q of selected) {
 }
 
 const passedCount = results.filter((r) => r.passed).length;
-console.log(`\nScore: ${passedCount}/${results.length}`);
+console.log(`\nScore (${suite}): ${passedCount}/${results.length}`);
 
 mkdirSync("eval-results", { recursive: true });
-const file = `eval-results/${new Date().toISOString().replace(/[:.]/g, "-")}.json`;
-writeFileSync(file, JSON.stringify({ score: passedCount, total: results.length, results }, null, 2));
+const file = `eval-results/${suite}-${new Date().toISOString().replace(/[:.]/g, "-")}.json`;
+writeFileSync(file, JSON.stringify({ suite, score: passedCount, total: results.length, results }, null, 2));
 console.log("Saved", file);

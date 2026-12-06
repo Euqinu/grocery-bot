@@ -2,16 +2,23 @@ import type { Receipt } from "../schema.js";
 
 type Item = Receipt["items"][number];
 
-const item = (name: string, quantity: number, cents: number, category: Item["category"]): Item => ({
-  rawText: name.toUpperCase(),
+const item = (
+  name: string,
+  quantity: number,
+  cents: number,
+  category: Item["category"],
+  uncertain = false,
+  rawText?: string,
+): Item => ({
+  rawText: rawText ?? name.toUpperCase(),
   name,
   quantity,
   lineTotalCents: cents,
   category,
-  uncertain: false,
+  uncertain,
 });
 
-const receipt = (store: string, date: string, items: Item[]): Receipt => {
+const receipt = (store: string, date: string | null, items: Item[]): Receipt => {
   const total = items.reduce((sum, i) => sum + i.lineTotalCents, 0);
   return {
     store,
@@ -59,5 +66,34 @@ export const fixtures: Receipt[] = [
     item("Sparkling water", 1, 1199, "beverages"),
     item("Rotisserie chicken", 1, 599, "meat_seafood"),
     item("Paper towels", 1, 2199, "household"),
+  ]),
+  
+];
+
+export const messyFixtures: Receipt[] = [
+  receipt("Walmart Supercenter", "2026-11-05", [
+    item("Eggs, large, 12 ct", 1, 349, "dairy_eggs", false, "GV LG EGGS 12CT"),
+    item("Bananas", 2.1, 125, "produce"),
+    item("Milk 2%", 1, 389, "dairy_eggs"),
+    item("Chicken thighs", 1, 799, "meat_seafood"),
+  ]),
+  receipt("Walmart", "2026-11-19", [
+    item("Large eggs", 1, 379, "dairy_eggs"),
+    item("Bananas", 1.9, 118, "produce"),
+    item("Milk 2%", 1, 399, "dairy_eggs"),
+    item("Snack bar", 1, 299, "snacks", true, "SNK BR"),
+  ]),
+  receipt("RALPHS", null, [
+    item("Eggs", 1, 429, "dairy_eggs"),
+    item("Organic bananas", 1.6, 170, "produce"),
+    item("Milk 2%", 1, 419, "dairy_eggs"),
+    item("Coffee", 1, 899, "beverages"),
+    item("Coffee", 1, 899, "beverages"),
+  ]),
+  receipt("Ralphs", "2026-12-02", [
+    item("Large eggs", 1, 459, "dairy_eggs"),
+    item("Milk 2%", 1, 429, "dairy_eggs"),
+    item("Bananas", 2.0, 138, "produce"),
+    item("Coffee", 1, 949, "beverages"),
   ]),
 ];

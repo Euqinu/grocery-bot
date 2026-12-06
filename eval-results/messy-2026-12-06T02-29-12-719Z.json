@@ -1,0 +1,103 @@
+{
+  "suite": "messy",
+  "score": 12,
+  "total": 12,
+  "results": [
+    {
+      "id": "m-total",
+      "question": "How much have I spent in total?",
+      "expected": "$76.48",
+      "answer": "You've spent **$76.48** in total. That covers 4 receipts dated 2026-11-05 to 2026-12-02.\n\nThis is only what's saved in the database, so any receipts you haven't added aren't counted.",
+      "passed": true,
+      "seconds": 3.4
+    },
+    {
+      "id": "m-nov",
+      "question": "How much did I spend in November 2026?",
+      "expected": "$56.73 (includes the receipt with no date)",
+      "answer": "You spent **$56.73** in November 2026, across 3 receipts.\n\nOne of those receipts has no date. I used the day it was saved, so if that date is wrong, the total could change.",
+      "passed": true,
+      "seconds": 3.3
+    },
+    {
+      "id": "m-walmart",
+      "question": "How much have I spent at Walmart?",
+      "expected": "$28.57 (both name variants)",
+      "answer": "You've spent **$28.57** at Walmart across 2 receipts:\n- Nov 5, 2026 (Walmart Supercenter): $16.62\n- Nov 19, 2026 (Walmart): $11.95\n\nI matched store names loosely, so both Walmart variants are included. Only two receipts are saved, so this total covers just those.",
+      "passed": true,
+      "seconds": 3.4
+    },
+    {
+      "id": "m-ralphs",
+      "question": "How much have I spent at Ralphs?",
+      "expected": "$47.91 (both spellings)",
+      "answer": "You've spent **$47.91** at Ralphs. That comes from 2 receipts:\n- 2026-11-25: $28.16\n- 2026-12-02: $19.75\n\nI matched the store name loosely, so both \"RALPHS\" and \"Ralphs\" are included. These totals include tax and are after any discounts.",
+      "passed": true,
+      "seconds": 2.9
+    },
+    {
+      "id": "m-eggs-total",
+      "question": "How much have I spent on eggs?",
+      "expected": "$16.16 (four name variants)",
+      "answer": "You've spent **$16.16** on eggs across 4 purchases:\n\n- 2026-11-05, Walmart Supercenter: $3.49\n- 2026-11-19, Walmart: $3.79\n- 2026-11-25, Ralphs: $4.29\n- 2026-12-02, Ralphs: $4.59\n\nI found these by matching \"egg\" in item names, so an oddly named item could be missing. Nothing like eggplant showed up in the matches. The price per carton has gone up each time, from $3.49 to $4.59.",
+      "passed": true,
+      "seconds": 4.4
+    },
+    {
+      "id": "m-eggs-cheapest",
+      "question": "Where were eggs cheapest, and at what price?",
+      "expected": "Walmart, $3.49",
+      "answer": "Walmart Supercenter had the cheapest eggs. A 12-count carton of large eggs cost $3.49 there on 2026-11-05.\n\nThese are all the egg purchases I found:\n\n| Store | Date | Price |\n|---|---|---|\n| Walmart Supercenter | 2026-11-05 | $3.49 (large, 12 ct) |\n| Walmart | 2026-11-19 | $3.79 |\n| Ralphs | 2026-11-25 | $4.29 |\n| Ralphs | 2026-12-02 | $4.59 |\n\nWalmart averaged about $3.64 and Ralphs about $4.44.\n\nThere are only four purchases, so this is a small sample. I matched on \"egg\" in the product name, which may miss some items. Only the first receipt lists the carton size, so I'm assuming the others are also a dozen.",
+      "passed": true,
+      "seconds": 4.8
+    },
+    {
+      "id": "m-eggs-trend",
+      "question": "How has the price of eggs changed?",
+      "expected": "up from $3.49 to $4.59",
+      "answer": "Your egg prices have gone up across the four purchases I found:\n\n| Date | Store | Price |\n|---|---|---|\n| 2026-11-05 | Walmart | $3.49 (12 ct, large) |\n| 2026-11-19 | Walmart | $3.79 |\n| 2026-11-25 | Ralphs | $4.29 |\n| 2026-12-02 | Ralphs | $4.59 |\n\nThe price rose $1.10 (about 31%) in less than a month.\n\n- **Store change:** Part of the rise may come from switching from Walmart to Ralphs. Walmart also went up on its own, from $3.49 to $3.79.\n- **Possible mismatches:** Only the first receipt says 12 ct. The others just say \"eggs\", so the carton size or brand may differ.\n- **Small sample:** Four data points is thin evidence of a trend.",
+      "passed": true,
+      "seconds": 4.5
+    },
+    {
+      "id": "m-coffee-count",
+      "question": "How many coffees did I buy?",
+      "expected": "3 (two lines on one receipt, one on another)",
+      "answer": "You bought 3 coffees, going by items with \"coffee\" in the name:\n\n- 2026-11-25, Ralphs: 2 × Coffee at $8.99 each\n- 2026-12-02, Ralphs: 1 × Coffee at $9.49\n\nThat comes to $27.47. The two 11-25 lines are identical. They could be two bags, or one receipt read twice. The match is on the word \"coffee\", so items like \"espresso\" or \"cold brew\" wouldn't show up unless they also say \"coffee\".",
+      "passed": true,
+      "seconds": 4.8
+    },
+    {
+      "id": "m-coffee-spend",
+      "question": "How much did I spend on coffee?",
+      "expected": "$27.47",
+      "answer": "You spent **$27.47** on coffee, across 3 purchases at Ralphs:\n\n- 2026-11-25: $8.99\n- 2026-11-25: $8.99\n- 2026-12-02: $9.49\n\n- **Missing date:** The two November purchases are on one receipt (#3) that has no date. I used the date it was saved, so the real purchase date may differ.\n- **Matching:** I matched on the word \"coffee\" in the item name. Items like \"espresso\" or \"K-cups\" without that word wouldn't show up.\n- **Possible double-count:** The two $8.99 lines are identical. If you bought two bags, the total is right. If the receipt was misread, the total would be $18.48.",
+      "passed": true,
+      "seconds": 6.6
+    },
+    {
+      "id": "m-null-date",
+      "question": "What did I buy on November 25, 2026?",
+      "expected": "eggs, bananas, milk, coffee (receipt with no date)",
+      "answer": "The only receipt for that day is from Ralphs, for a total of $28.16. The receipt has no printed date, so I used the date it was saved, 2026-11-25. It may not be the day you actually shopped.\n\n- Eggs: $4.29\n- Organic bananas (1.6): $1.70\n- Milk 2%: $4.19\n- Coffee: $8.99\n- Coffee: $8.99\n\nCoffee appears as two separate lines at the same price. That could be two bags, or it could be a duplicate reading of one line. The five lines add up exactly to the $28.16 total, so it looks like two bags.",
+      "passed": true,
+      "seconds": 4.4
+    },
+    {
+      "id": "m-milk-latest",
+      "question": "What's the latest price I paid for 2% milk, and where?",
+      "expected": "$4.29 at Ralphs",
+      "answer": "You most recently paid **$4.29** for 2% milk, at **Ralphs** on 2026-12-02.\n\nRecent purchases:\n- 2026-12-02, Ralphs: $4.29\n- 2026-11-25, Ralphs: $4.19. This receipt has no date, so I used the date it was saved.\n- 2026-11-19, Walmart: $3.99\n- 2026-11-05, Walmart Supercenter: $3.89\n\nThe price has gone up with each purchase. I matched on \"milk\", so a different product name could be missing, but all four matches were \"Milk 2%\".",
+      "passed": true,
+      "seconds": 5.6
+    },
+    {
+      "id": "m-uncertain",
+      "question": "Which items did the receipt reader flag as uncertain?",
+      "expected": "the snack bar",
+      "answer": "The receipt reader flagged only one item as uncertain:\n\n- **Snack bar** (raw text \"SNK BR\") on the Walmart receipt from 2026-11-19. It cost $2.99, quantity 1, and is categorized as snacks.\n\nThe cleaned name \"Snack bar\" is a best guess from the abbreviated receipt text, so it may be wrong.",
+      "passed": true,
+      "seconds": 3.4
+    }
+  ]
+}
