@@ -4,6 +4,7 @@ import { readReceipt } from "./pipeline.js"; // CHANGED: was extractReceipt + ch
 import { saveReceipt } from "./db.js";
 import { askGroceries } from "./ask.js"; 
 import type { Receipt } from "./schema.js";
+import { getHistory, remember, forget } from "./memory.js";
 
 const token = process.env.TELEGRAM_BOT_TOKEN;
 if (!token) {
@@ -16,7 +17,6 @@ if (!process.env.ANTHROPIC_API_KEY) {
 const bot = new Bot(token);
 const dollars = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 
-// Shared by the photo handler (adds) and the button handlers (read/delete)
 const pending = new Map<string, Receipt>();
 
 bot.on("message:photo", async (ctx) => {
@@ -63,6 +63,8 @@ bot.on("message:photo", async (ctx) => {
   }
 });
 
+
+
 bot.callbackQuery(/^save:(.+)$/, async (ctx) => {
   const id = ctx.match[1];
   const receipt = id ? pending.get(id) : undefined;
@@ -84,14 +86,24 @@ bot.callbackQuery(/^discard:(.+)$/, async (ctx) => {
   await ctx.editMessageReplyMarkup({ reply_markup: new InlineKeyboard() });
 });
 
+bot.command("new", async (ctx) => {
+  forget(ctx.chat.id);
+  await ctx.reply("Okay, starting a fresh conversation.");
+});
 
 bot.on("message:text", async (ctx) => {
+  const chatId = ctx.chat.id;
+  const question = ctx.message.text;
+
   await ctx.replyWithChatAction("typing");
+
   try {
-    const answer = await askGroceries(ctx.message.text);
+    const history = getHistory(chatId);
+    const answer = await askGroceries(question, history);
+    remember(chatId, question, answer);
     await ctx.reply(answer);
   } catch (err) {
-    console.error("Question failed:", err);
+    console.error(err);
     await ctx.reply("Sorry, something went wrong answering that.");
   }
 });

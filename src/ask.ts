@@ -31,11 +31,26 @@ How to answer:
 - Always query the database. Never guess numbers.
 - Report money in dollars with two decimals.
 - Keep answers short and plain. If the data is thin or the matching may be imperfect, say so.
-- If the question is not about the user's groceries, or the data cannot answer it, say that briefly.`;
+- If the question is not about the user's groceries, or the data cannot answer it, say that briefly.
+
+- Earlier messages in this conversation are context only, so you can understand follow-ups like "and Walmart?". Never 
+reuse a number from an earlier answer as if it were current. Re-query the database for any figure you report. 
+The one exception is arithmetic on a number the user points to (for example "take 15% off that"), where 
+you can use the earlier number directly.
+`;
+
+
 }
 
-export async function askGroceries(question: string): Promise<string> {
-  const messages: Anthropic.MessageParam[] = [{ role: "user", content: question }];
+export async function askGroceries(
+  question: string,
+  history: Anthropic.MessageParam[] = [],
+): Promise<string> {
+
+ const messages: Anthropic.MessageParam[] = [
+  ...history,
+  { role: "user", content: question },
+];
 
   for (let turn = 0; turn < MAX_TURNS; turn++) {
     const response = await client.messages.create({
