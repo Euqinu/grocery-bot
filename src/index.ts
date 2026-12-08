@@ -1,11 +1,12 @@
 import { Bot, InlineKeyboard } from "grammy";
 import { randomUUID } from "node:crypto";
 import { readReceipt } from "./pipeline.js"; // CHANGED: was extractReceipt + checkReceipt
-import { askGroceries } from "./ask.js"; 
+import { askGroceries } from "./ask.js";
 import type { Receipt } from "./schema.js";
 import { getHistory, remember, forget } from "./memory.js";
 import { saveReceipt, getItem, updateItem } from "./db.js";
 import { storeProposal, takeProposal, type FixProposal } from "./fix.js";
+import { categoryLabel } from "./schema.js";
 
 const token = process.env.TELEGRAM_BOT_TOKEN;
 if (!token) {
@@ -30,14 +31,14 @@ bot.on("message:photo", async (ctx) => {
     if (!res.ok) throw new Error(`Telegram download failed: ${res.status}`);
     const base64 = Buffer.from(await res.arrayBuffer()).toString("base64");
 
-  
+
     const { receipt, problems, retries } = await readReceipt(base64);
 
     const lines = receipt.items.map(
       (i) => `${i.uncertain ? "? " : ""}${i.name}: ${dollars(i.lineTotalCents)}`,
     );
 
-    
+
     const fixedNote =
       retries > 0 && problems.length === 0
         ? "\n\n🔁 The totals didn't add up at first, so I re-read the receipt."
@@ -153,8 +154,8 @@ bot.on("message:text", async (ctx) => {
 
       await ctx.reply(
         `Change this item?\n` +
-          `${item.store}, ${item.date}, $${(item.line_total_cents / 100).toFixed(2)}\n` +
-          `"${item.name}" (${item.category}) → "${p.newName}" (${p.newCategory})`,
+        `${item.store}, ${item.date}, $${(item.line_total_cents / 100).toFixed(2)}\n` +
+        `"${item.name}" (${categoryLabel(item.category)}) → "${p.newName}" (${categoryLabel(p.newCategory)})`,
         { reply_markup: keyboard },
       );
     }

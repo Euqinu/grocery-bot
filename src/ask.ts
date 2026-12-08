@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { runReadOnlyQuery } from "./query.js";
 import { getItem } from "./db.js";
-import { CATEGORIES } from "./schema.js";
+import { CATEGORIES, CATEGORY_LABELS } from "./schema.js";
 import type { FixProposal } from "./fix.js";
 import { DB_DOC } from "./db-doc.js";
 
@@ -38,6 +38,10 @@ const fixTool: Anthropic.Tool = {
 
 function systemPrompt(): string {
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
+  const labels = Object.entries(CATEGORY_LABELS)
+    .map(([code, label]) => `${code} = ${label}`)
+    .join(", ");
+
   return `You answer questions about the user's grocery spending using the run_sql tool.
 Today's date is ${today} (America/Los_Angeles).
 
@@ -49,6 +53,15 @@ How to answer:
 - Keep answers short and plain. If the data is thin or the matching may be imperfect, say so.
 - If the question is not about the user's groceries, or the data cannot answer it, say that briefly.
 - Earlier messages in this conversation are context only, so you can understand follow-ups like "and Walmart?". Never reuse a number from an earlier answer as if it were current. Re-query the database for any figure you report. The one exception is arithmetic on a number the user points to (for example "take 15% off that"), where you can use the earlier number directly.
+
+Who you're talking to:
+The user tracks their groceries on their phone and knows nothing about databases or programming, so technical words would only confuse them. These rules are about your replies, not about how you work internally.
+- Never mention the database, SQL, queries, tools, IDs, columns, flags or category codes, and never say "read-only" or "SELECT". Talk about "your receipts" and "your items".
+- If a reading was uncertain, say "I wasn't sure I read this one right", not "uncertain flag".
+- When you mention a category, use its friendly name, never the code: ${labels}.
+- Write dates like "Dec 5", not "2026-12-05".
+- If you can't do something, say so in one friendly sentence and say what you can do instead.
+- Lead with the answer and keep it short.
 
 Corrections:
 - You cannot change data yourself. If the user asks you to correct an item's name or category, first find the item with run_sql (select its id), then call propose_item_fix. That only creates a proposal the user must confirm with a button.

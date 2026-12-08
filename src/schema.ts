@@ -5,6 +5,24 @@ export const CATEGORIES = [
   "frozen", "beverages", "snacks", "household", "personal_care", "other",
 ] as const;
 
+export const CATEGORY_LABELS: Record<(typeof CATEGORIES)[number], string> = {
+  produce: "Produce",
+  dairy_eggs: "Dairy & eggs",
+  meat_seafood: "Meat & seafood",
+  bakery: "Bakery",
+  pantry: "Pantry",
+  frozen: "Frozen",
+  beverages: "Beverages",
+  snacks: "Snacks",
+  household: "Household",
+  personal_care: "Personal care",
+  other: "Other",
+};
+
+export function categoryLabel(code: string): string {
+  return (CATEGORY_LABELS as Record<string, string>)[code] ?? code;
+}
+
 const DateString = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
 export const ItemSchema = z.object({
