@@ -15,6 +15,6 @@ COPY src ./src
 RUN mkdir -p /data
 
 ENV NODE_ENV=production
-ENV DB_PATH=/data/grocery.db
+ENV DATA_DIR=/data/users
 
 CMD ["node", "--import", "tsx", "src/index.ts"]

@@ -19,9 +19,10 @@ if (!process.env.ANTHROPIC_API_KEY) {
 const bot = new Bot(token);
 const dollars = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 
-const pending = new Map<string, Receipt>();
+const pending = new Map<string, { chatId: number; receipt: Receipt }>();
 
 bot.on("message:photo", async (ctx) => {
+  const chatId = ctx.chat.id;
   await ctx.reply("Reading your receipt...");
 
   try {
@@ -31,13 +32,11 @@ bot.on("message:photo", async (ctx) => {
     if (!res.ok) throw new Error(`Telegram download failed: ${res.status}`);
     const base64 = Buffer.from(await res.arrayBuffer()).toString("base64");
 
-
     const { receipt, problems, retries } = await readReceipt(base64);
 
     const lines = receipt.items.map(
       (i) => `${i.uncertain ? "? " : ""}${i.name}: ${dollars(i.lineTotalCents)}`,
     );
-
 
     const fixedNote =
       retries > 0 && problems.length === 0
@@ -49,7 +48,7 @@ bot.on("message:photo", async (ctx) => {
       : "";
 
     const id = randomUUID();
-    pending.set(id, receipt);
+    pending.set(id, { chatId, receipt });
 
     const keyboard = new InlineKeyboard()
       .text("✅ Save", `save:${id}`)
@@ -65,16 +64,15 @@ bot.on("message:photo", async (ctx) => {
   }
 });
 
-
-
 bot.callbackQuery(/^save:(.+)$/, async (ctx) => {
+  const chatId = ctx.chat?.id;
   const id = ctx.match[1];
-  const receipt = id ? pending.get(id) : undefined;
-  if (!id || !receipt) {
+  const entry = id ? pending.get(id) : undefined;
+  if (!id || !entry || chatId === undefined || entry.chatId !== chatId) {
     await ctx.answerCallbackQuery({ text: "This receipt expired. Please send the photo again." });
     return;
   }
-  const receiptId = saveReceipt(receipt);
+  const receiptId = saveReceipt(chatId, entry.receipt);
   pending.delete(id);
   await ctx.answerCallbackQuery({ text: "Saved" });
   await ctx.editMessageReplyMarkup({ reply_markup: new InlineKeyboard() });
@@ -82,8 +80,10 @@ bot.callbackQuery(/^save:(.+)$/, async (ctx) => {
 });
 
 bot.callbackQuery(/^discard:(.+)$/, async (ctx) => {
+  const chatId = ctx.chat?.id;
   const id = ctx.match[1];
-  if (id) pending.delete(id);
+  const entry = id ? pending.get(id) : undefined;
+  if (id && entry && entry.chatId === chatId) pending.delete(id);
   await ctx.answerCallbackQuery({ text: "Discarded" });
   await ctx.editMessageReplyMarkup({ reply_markup: new InlineKeyboard() });
 });
@@ -99,13 +99,13 @@ bot.callbackQuery(/^fix:(.+)$/, async (ctx) => {
   await ctx.answerCallbackQuery();
   await ctx.editMessageReplyMarkup();
 
-  if (!proposal) {
+  if (chatId === undefined || !proposal) {
     await ctx.reply("That change expired. Ask me again if you still want it.");
     return;
   }
 
   try {
-    const ok = updateItem(proposal.itemId, proposal.newName, proposal.newCategory);
+    const ok = updateItem(chatId, proposal.itemId, proposal.newName, proposal.newCategory);
     await ctx.reply(ok ? "Done. The item is updated." : "I couldn't find that item anymore.");
   } catch (err) {
     console.error(err);
@@ -128,6 +128,10 @@ bot.command("new", async (ctx) => {
   await ctx.reply("Okay, starting a fresh conversation.");
 });
 
+bot.command("whoami", async (ctx) => {
+  await ctx.reply(`Your chat id is ${ctx.chat.id}`);
+});
+
 bot.on("message:text", async (ctx) => {
   const chatId = ctx.chat.id;
   const question = ctx.message.text;
@@ -137,14 +141,18 @@ bot.on("message:text", async (ctx) => {
   try {
     const proposals: FixProposal[] = [];
     const history = getHistory(chatId);
-    const answer = await askGroceries(question, history, (p) => {
-      proposals.push(p);
+    const answer = await askGroceries(question, {
+      chatId,
+      history,
+      onProposal: (p) => {
+        proposals.push(p);
+      },
     });
     remember(chatId, question, answer);
     await ctx.reply(answer);
 
     for (const p of proposals) {
-      const item = getItem(p.itemId);
+      const item = getItem(chatId, p.itemId);
       if (!item) continue;
 
       const id = storeProposal(chatId, p);

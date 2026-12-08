@@ -8,6 +8,12 @@ import { DB_DOC } from "./db-doc.js";
 const client = new Anthropic();
 const MAX_TURNS = 6;
 
+export type AskOptions = {
+  chatId: number;
+  history?: Anthropic.MessageParam[];
+  onProposal?: (p: FixProposal) => void;
+};
+
 const sqlTool: Anthropic.Tool = {
   name: "run_sql",
   description:
@@ -60,6 +66,7 @@ The user tracks their groceries on their phone and knows nothing about databases
 - If a reading was uncertain, say "I wasn't sure I read this one right", not "uncertain flag".
 - When you mention a category, use its friendly name, never the code: ${labels}.
 - Write dates like "Dec 5", not "2026-12-05".
+- You can only see this user's own receipts. If asked about anyone else's, say you only have access to theirs.
 - If you can't do something, say so in one friendly sentence and say what you can do instead.
 - Lead with the answer and keep it short.
 
@@ -70,7 +77,11 @@ Corrections:
 `;
 }
 
-function proposeFix(input: unknown, onProposal: (p: FixProposal) => void): string {
+function proposeFix(
+  chatId: number,
+  input: unknown,
+  onProposal: (p: FixProposal) => void,
+): string {
   const { item_id, new_name, new_category } = input as {
     item_id?: unknown;
     new_name?: unknown;
@@ -86,23 +97,20 @@ function proposeFix(input: unknown, onProposal: (p: FixProposal) => void): strin
   if (typeof new_category !== "string" || !(CATEGORIES as readonly string[]).includes(new_category)) {
     throw new Error(`new_category must be one of: ${CATEGORIES.join(", ")}`);
   }
-  if (!getItem(item_id)) throw new Error(`No item with id ${item_id}`);
+  if (!getItem(chatId, item_id)) throw new Error(`No item with id ${item_id}`);
 
   onProposal({ itemId: item_id, newName: new_name.trim(), newCategory: new_category });
   return "Proposal recorded. The user will see a Confirm button. Nothing has been changed yet. Tell the user you have proposed the change and that it needs their confirmation.";
 }
 
-export async function askGroceries(
-  question: string,
-  history: Anthropic.MessageParam[] = [],
-  onProposal?: (p: FixProposal) => void,
-): Promise<string> {
+export async function askGroceries(question: string, options: AskOptions): Promise<string> {
+  const { chatId, history = [], onProposal } = options;
+
   const messages: Anthropic.MessageParam[] = [
     ...history,
     { role: "user", content: question },
   ];
 
-  
   const activeTools = onProposal ? [sqlTool, fixTool] : [sqlTool];
 
   for (let turn = 0; turn < MAX_TURNS; turn++) {
@@ -133,10 +141,10 @@ export async function askGroceries(
           const sql = (block.input as { sql?: unknown }).sql;
           console.log(`[turn ${turn}] SQL:`, sql);
           if (typeof sql !== "string") throw new Error("sql must be a string");
-          content = JSON.stringify(runReadOnlyQuery(sql));
+          content = JSON.stringify(runReadOnlyQuery(chatId, sql));
         } else if (block.name === "propose_item_fix" && onProposal) {
           console.log(`[turn ${turn}] FIX proposal:`, block.input);
-          content = proposeFix(block.input, onProposal);
+          content = proposeFix(chatId, block.input, onProposal);
         } else {
           throw new Error(`Unknown tool: ${block.name}`);
         }

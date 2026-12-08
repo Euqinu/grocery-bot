@@ -1,9 +1,10 @@
 import { mkdirSync, writeFileSync } from "node:fs";
+import { EVAL_CHAT_ID } from "./config.js";
 
 const suite = process.argv[2] === "messy" ? "messy" : "clean";
 const filter = suite === "messy" ? process.argv[3] : process.argv[2];
 
-process.env.DB_PATH = suite === "messy" ? "eval-messy.db" : "eval.db";
+process.env.EVAL_DB_PATH = suite === "messy" ? "eval-messy.db" : "eval.db";
 const { askGroceries } = await import("../ask.js");
 const questionModule = await import("./questions.js");
 const questions = suite === "messy" ? questionModule.messyQuestions : questionModule.questions;
@@ -24,7 +25,7 @@ for (const q of selected) {
   const started = Date.now();
   let answer: string;
   try {
-    answer = await askGroceries(q.question);
+    answer = await askGroceries(q.question, { chatId: EVAL_CHAT_ID });
   } catch (err) {
     answer = `ERROR: ${err instanceof Error ? err.message : String(err)}`;
   }
