@@ -79,3 +79,39 @@ export const saveReceipt = db.transaction((r: Receipt): number => {
   }
   return receiptId;
 });
+
+import { CATEGORIES } from "./schema.js";
+
+export type ItemRow = {
+  id: number;
+  name: string;
+  category: string;
+  uncertain: number;
+  line_total_cents: number;
+  store: string;
+  date: string | null;
+};
+
+export function getItem(id: number): ItemRow | undefined {
+  return db
+    .prepare(
+      `SELECT i.id, i.name, i.category, i.uncertain, i.line_total_cents,
+              r.store, COALESCE(r.date, date(r.created_at)) AS date
+       FROM items i JOIN receipts r ON r.id = i.receipt_id
+       WHERE i.id = ?`,
+    )
+    .get(id) as ItemRow | undefined;
+}
+
+export function updateItem(id: number, name: string, category: string): boolean {
+  if (!(CATEGORIES as readonly string[]).includes(category)) {
+    throw new Error(`Unknown category: ${category}`);
+  }
+  const cleaned = name.trim().slice(0, 100);
+  if (!cleaned) throw new Error("Name is empty");
+
+  const result = db
+    .prepare(`UPDATE items SET name = ?, category = ?, uncertain = 0 WHERE id = ?`)
+    .run(cleaned, category, id);
+  return result.changes === 1;
+}

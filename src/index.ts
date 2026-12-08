@@ -1,10 +1,11 @@
 import { Bot, InlineKeyboard } from "grammy";
 import { randomUUID } from "node:crypto";
 import { readReceipt } from "./pipeline.js"; // CHANGED: was extractReceipt + checkReceipt
-import { saveReceipt } from "./db.js";
 import { askGroceries } from "./ask.js"; 
 import type { Receipt } from "./schema.js";
 import { getHistory, remember, forget } from "./memory.js";
+import { saveReceipt, getItem, updateItem } from "./db.js";
+import { storeProposal, takeProposal, type FixProposal } from "./fix.js";
 
 const token = process.env.TELEGRAM_BOT_TOKEN;
 if (!token) {
@@ -86,6 +87,41 @@ bot.callbackQuery(/^discard:(.+)$/, async (ctx) => {
   await ctx.editMessageReplyMarkup({ reply_markup: new InlineKeyboard() });
 });
 
+bot.callbackQuery(/^fix:(.+)$/, async (ctx) => {
+  const chatId = ctx.chat?.id;
+  const proposalId = ctx.match[1];
+  const proposal =
+    chatId === undefined || proposalId === undefined
+      ? undefined
+      : takeProposal(proposalId, chatId);
+
+  await ctx.answerCallbackQuery();
+  await ctx.editMessageReplyMarkup();
+
+  if (!proposal) {
+    await ctx.reply("That change expired. Ask me again if you still want it.");
+    return;
+  }
+
+  try {
+    const ok = updateItem(proposal.itemId, proposal.newName, proposal.newCategory);
+    await ctx.reply(ok ? "Done. The item is updated." : "I couldn't find that item anymore.");
+  } catch (err) {
+    console.error(err);
+    await ctx.reply("Sorry, I couldn't apply that change.");
+  }
+});
+
+bot.callbackQuery(/^nofix:(.+)$/, async (ctx) => {
+  const chatId = ctx.chat?.id;
+  const proposalId = ctx.match[1];
+  if (chatId !== undefined && proposalId !== undefined) takeProposal(proposalId, chatId);
+
+  await ctx.answerCallbackQuery();
+  await ctx.editMessageReplyMarkup();
+  await ctx.reply("Okay, no change made.");
+});
+
 bot.command("new", async (ctx) => {
   forget(ctx.chat.id);
   await ctx.reply("Okay, starting a fresh conversation.");
@@ -98,10 +134,30 @@ bot.on("message:text", async (ctx) => {
   await ctx.replyWithChatAction("typing");
 
   try {
+    const proposals: FixProposal[] = [];
     const history = getHistory(chatId);
-    const answer = await askGroceries(question, history);
+    const answer = await askGroceries(question, history, (p) => {
+      proposals.push(p);
+    });
     remember(chatId, question, answer);
     await ctx.reply(answer);
+
+    for (const p of proposals) {
+      const item = getItem(p.itemId);
+      if (!item) continue;
+
+      const id = storeProposal(chatId, p);
+      const keyboard = new InlineKeyboard()
+        .text("Confirm", `fix:${id}`)
+        .text("Cancel", `nofix:${id}`);
+
+      await ctx.reply(
+        `Change this item?\n` +
+          `${item.store}, ${item.date}, $${(item.line_total_cents / 100).toFixed(2)}\n` +
+          `"${item.name}" (${item.category}) → "${p.newName}" (${p.newCategory})`,
+        { reply_markup: keyboard },
+      );
+    }
   } catch (err) {
     console.error(err);
     await ctx.reply("Sorry, something went wrong answering that.");
