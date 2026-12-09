@@ -2,3 +2,7 @@ node_modules
 .env
 *.db
 eval-users/
+*.db-wal
+*.db-shm
+users/ 
+*.jpeg
