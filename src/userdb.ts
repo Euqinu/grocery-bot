@@ -5,6 +5,13 @@ import path from "node:path";
 const DATA_DIR = process.env.DATA_DIR ?? "users"; // production: /data/users
 const EVAL_DB_PATH = process.env.EVAL_DB_PATH;    // evals only: one fixed file for every user
 
+const PROFILE_SCHEMA = `
+  CREATE TABLE IF NOT EXISTS profile (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    bot_name TEXT
+  );
+`;
+
 const SCHEMA = `
   CREATE TABLE IF NOT EXISTS receipts (
     id INTEGER PRIMARY KEY,
@@ -53,7 +60,10 @@ function migrate(db: Database.Database): void {
     db.exec(SCHEMA);
     db.pragma("user_version = 1");
   }
-  // later: if (version < 2) { db.exec("ALTER TABLE ..."); db.pragma("user_version = 2"); }
+  if (version < 2) {
+    db.exec(PROFILE_SCHEMA);
+    db.pragma("user_version = 2");
+  }
 }
 
 export function getDb(chatId: number): Database.Database {

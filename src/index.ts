@@ -7,6 +7,8 @@ import { getHistory, remember, forget } from "./memory.js";
 import { saveReceipt, getItem, updateItem } from "./db.js";
 import { storeProposal, takeProposal, type FixProposal } from "./fix.js";
 import { categoryLabel } from "./schema.js";
+import { getBotName, setBotName, DEFAULT_BOT_NAME } from "./profile.js";
+import { awaitingName, askLine, thanksLine } from "./onboarding.js";
 
 const token = process.env.TELEGRAM_BOT_TOKEN;
 if (!token) {
@@ -17,6 +19,44 @@ if (!process.env.ANTHROPIC_API_KEY) {
 }
 
 const bot = new Bot(token);
+const skipKeyboard = (label: string) => new InlineKeyboard().text(label, "name:skip");
+const BYPASS = new Set(["/whoami", "/rename", "/new"]);
+
+bot.use(async (ctx, next) => {
+  const chatId = ctx.chat?.id;
+  if (chatId === undefined || ctx.callbackQuery) return next();
+
+  const text = ctx.message?.text;
+  const command = text?.startsWith("/") ? text.split(/[\s@]/)[0] : undefined;
+  if (command && BYPASS.has(command)) return next();
+
+  if (awaitingName.has(chatId)) {
+    if (!text || text.startsWith("/")) {
+      await ctx.reply("Let's pick my name first. What should I be called?", {
+        reply_markup: skipKeyboard("Skip"),
+      });
+      return;
+    }
+    const saved = setBotName(chatId, text);
+    if (!saved) {
+      await ctx.reply("Hmm, that one didn't stick. Try something short, like Pip.");
+      return;
+    }
+    awaitingName.delete(chatId);
+    await ctx.reply(thanksLine(saved));
+    return;
+  }
+
+  if (getBotName(chatId) === null) {
+    awaitingName.add(chatId);
+    await ctx.reply(askLine(), {
+      reply_markup: skipKeyboard(`Skip (call me ${DEFAULT_BOT_NAME})`),
+    });
+    return;
+  }
+
+  return next();
+});
 const dollars = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 
 const pending = new Map<string, { chatId: number; receipt: Receipt }>();
@@ -123,6 +163,33 @@ bot.callbackQuery(/^nofix:(.+)$/, async (ctx) => {
   await ctx.reply("Okay, no change made.");
 });
 
+bot.command("rename", async (ctx) => {
+  awaitingName.add(ctx.chat.id);
+  await ctx.reply("Sure, what should my new name be? (up to 20 characters)", {
+    reply_markup: skipKeyboard("Never mind"),
+  });
+});
+
+bot.command("start", async (ctx) => {
+  const name = getBotName(ctx.chat.id) ?? DEFAULT_BOT_NAME;
+  await ctx.reply(
+    `Hi, I'm ${name}! Send me a photo of a grocery receipt, or ask me something like "how much did I spend this week?"`,
+  );
+});
+
+bot.callbackQuery("name:skip", async (ctx) => {
+  const chatId = ctx.chat?.id;
+  if (chatId === undefined) return;
+
+  awaitingName.delete(chatId);
+  const existing = getBotName(chatId);
+  const name = existing ?? setBotName(chatId, DEFAULT_BOT_NAME);
+
+  await ctx.answerCallbackQuery();
+  await ctx.editMessageReplyMarkup();
+  await ctx.reply(existing ? `Okay, I'm still ${name}.` : `No problem. I'll be ${name}.`);
+});
+
 bot.command("new", async (ctx) => {
   forget(ctx.chat.id);
   await ctx.reply("Okay, starting a fresh conversation.");
@@ -141,9 +208,11 @@ bot.on("message:text", async (ctx) => {
   try {
     const proposals: FixProposal[] = [];
     const history = getHistory(chatId);
+    const botName = getBotName(chatId) ?? undefined;
     const answer = await askGroceries(question, {
       chatId,
       history,
+      botName,
       onProposal: (p) => {
         proposals.push(p);
       },
